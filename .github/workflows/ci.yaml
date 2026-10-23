@@ -6,6 +6,7 @@
 #   * https://github.com/marketplace/actions/setup-java-jdk
 #   * https://github.com/marketplace/actions/gradle-build-action
 #   * https://github.com/marketplace/actions/android-emulator-runner
+#   * https://github.com/marketplace/actions/codecov
 
 name: CI
 on:
@@ -45,7 +46,16 @@ jobs:
         uses: gradle/gradle-build-action@v2
       - name: Run tests
         if: ${{ !inputs.skip_tests }}
-        run: ./gradlew test --stacktrace
+        run: ./gradlew test createDevDebugUnitTestCoverageReport --stacktrace
+      # Without a token because Codecov is configured to not require one for this public repository.
+      # This supports PRs from forks, which have no access to the repository secrets.
+      - name: Upload coverage to Codecov
+        if: ${{ !inputs.skip_tests }}
+        uses: codecov/codecov-action@v5
+        with:
+          fail_ci_if_error: true
+          directory: app/build/reports/coverage/test/
+          flags: unit-tests
   instrumentation-tests:
     runs-on: ubuntu-latest
     # Fail early instead of the default 6 hours if the emulator hangs
@@ -114,7 +124,14 @@ jobs:
           # Linux truncates process names to 15 characters, so crashpad_handler is matched as crashpad_handle.
           script: |
             nohup sh -c 'while pgrep "^(emulator|qemu-system)" > /dev/null; do sleep 2; done; sleep 5; pkill -TERM -x crashpad_handle; sleep 5; pkill -KILL -x crashpad_handle' > /dev/null 2>&1 &
-            ./gradlew connectedCheck
+            ./gradlew connectedCheck createDevDebugAndroidTestCoverageReport
+      - name: Upload coverage to Codecov
+        if: ${{ !inputs.skip_tests }}
+        uses: codecov/codecov-action@v5
+        with:
+          fail_ci_if_error: true
+          directory: app/build/reports/coverage/androidTest/
+          flags: instrumentation-tests-api-${{ matrix.api-level }}
   build-deploy:
     if: ${{ github.ref_type == 'tag' || inputs.test_deploy }}
     runs-on: ubuntu-latest

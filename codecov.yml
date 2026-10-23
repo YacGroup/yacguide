@@ -1,0 +1,18 @@
+# Codecov configuration, see https://docs.codecov.com/docs/codecov-yaml
+codecov:
+  notify:
+    # Wait for the coverage of all CI test jobs (unit tests and instrumentation tests on two API levels)
+    # before reporting, otherwise the PR comment and status checks show partial coverage first.
+    after_n_builds: 3
+coverage:
+  status:
+    # Report the coverage as status checks without failing them
+    project:
+      default:
+        informational: true
+    patch:
+      default:
+        informational: true
+comment:
+  layout: "condensed_header, diff, flags, files"
+  after_n_builds: 3
