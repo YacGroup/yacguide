@@ -1,6 +1,7 @@
 # [YacGuide] - Yet Another Climbing Guide
 
 [![CI](https://github.com/YacGroup/yacguide/actions/workflows/ci.yaml/badge.svg)](https://github.com/YacGroup/yacguide/actions/workflows/ci.yaml)
+[![Coverage](https://codecov.io/gh/YacGroup/yacguide/graph/badge.svg)](https://codecov.io/gh/YacGroup/yacguide)
 [![Releases](https://img.shields.io/github/release/yacgroup/yacguide.svg)](https://github.com/yacgroup/yacguide/releases/latest)
 
 Offline tool for
