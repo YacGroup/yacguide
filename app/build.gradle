@@ -92,8 +92,8 @@ android {
         dev {
             dimension 'default'
             applicationIdSuffix '.dev'
-            versionCode 20261023
-            versionName '20261023'
+            versionCode 20261213
+            versionName '20261213'
         }
     }
     playConfigs {
