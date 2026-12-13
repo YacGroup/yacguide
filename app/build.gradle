@@ -86,8 +86,8 @@ android {
     productFlavors {
         stable {
             dimension 'default'
-            versionCode 9006
-            versionName '0.9.6'
+            versionCode 9007
+            versionName '0.9.7'
         }
         dev {
             dimension 'default'
