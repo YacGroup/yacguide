@@ -1,31 +1,42 @@
 name: Release Drafter
 
 on:
+  # Update the release drafts only when changes land on master.
   push:
-    # branches to consider in the event; optional, defaults to all
     branches:
       - master
-  # pull_request event is required only for autolabeler
+  # Label pull requests (based on their branch name) so that they are
+  # sorted into the right release notes category once merged.
   pull_request:
-    # Only following types are handled by the action, but one can default to all as well
     types: [opened, reopened, synchronize]
-  # pull_request_target event is required for autolabeler to support PRs from forks
-  pull_request_target:
-    types: [opened, reopened, synchronize]
+
+permissions:
+  contents: read
 
 jobs:
   update_release_draft:
+    if: github.event_name == 'push'
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: read
     steps:
       - name: Create Development Release Draft
-        uses: release-drafter/release-drafter@v6
+        uses: release-drafter/release-drafter@v8
         with:
           config-name: release-drafter-dev.yml
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       - name: Create Stable Release Draft
-        uses: release-drafter/release-drafter@v6
+        uses: release-drafter/release-drafter@v8
         with:
           config-name: release-drafter-stable.yml
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  auto_label:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: write
+    steps:
+      - name: Label Pull Request
+        uses: release-drafter/release-drafter/autolabeler@v8
+        with:
+          config-name: release-drafter-autolabeler.yml

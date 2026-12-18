@@ -1,0 +1,12 @@
+# https://github.com/release-drafter/release-drafter#autolabeler
+
+autolabeler:
+  - labels: ['feature']
+    branch:
+      - '/feature\/.+/'
+  - labels: ['bug']
+    branch:
+      - '/bug\/.+/'
+  - labels: ['ktlo']
+    branch:
+      - '/ktlo\/.+/'
