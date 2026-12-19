@@ -41,6 +41,8 @@ import kotlinx.coroutines.withTimeout
 import org.json.JSONException
 import java.io.IOException
 import java.util.*
+import kotlin.time.Duration.Companion.milliseconds
+
 class TourbookActivity : BaseNavigationActivity<ActivityTourbookBinding>() {
 
     private val _exportResultLauncher = registerForActivityResult(
@@ -172,10 +174,9 @@ class TourbookActivity : BaseNavigationActivity<ActivityTourbookBinding>() {
                 lifecycleScope.launch {
                     try {
                         progressDialog.show(supportFragmentManager, "import")
-                        withTimeout(resources.getInteger(R.integer.tourbook_import_export_timeout).toLong()) {
+                        withTimeout(resources.getInteger(R.integer.tourbook_import_export_timeout).toLong().milliseconds) {
                             JsonImporter(_db, contentResolver).import(uri)
                         }
-                        progressDialog.dismiss()
                         Toast.makeText(
                             this@TourbookActivity,
                             R.string.tourbook_import_successfull,
@@ -195,6 +196,8 @@ class TourbookActivity : BaseNavigationActivity<ActivityTourbookBinding>() {
                         // Show the full message because at the moment it is not clear
                         // how the message looks like.
                         _showImportError(e.message.toString(), uri)
+                    } finally {
+                        if (progressDialog.isAdded) progressDialog.dismiss()
                     }
                 }
                 _currentYear = _initYears()
@@ -226,17 +229,15 @@ class TourbookActivity : BaseNavigationActivity<ActivityTourbookBinding>() {
         lifecycleScope.launch {
             try {
                 progressDialog.show(supportFragmentManager, "export")
-                withTimeout(resources.getInteger(R.integer.tourbook_import_export_timeout).toLong()) {
+                withTimeout(resources.getInteger(R.integer.tourbook_import_export_timeout).toLong().milliseconds) {
                     _tourbookExporter!!.export(uri)
                 }
-                progressDialog.dismiss()
                 Toast.makeText(
                     this@TourbookActivity,
                     R.string.tourbook_export_successfull,
                     Toast.LENGTH_SHORT
                 ).show()
             } catch (_: TimeoutCancellationException) {
-                if (progressDialog.isAdded) progressDialog.dismiss()
                 Toast.makeText(
                     this@TourbookActivity,
                     R.string.tourbook_export_timeout,
@@ -244,12 +245,13 @@ class TourbookActivity : BaseNavigationActivity<ActivityTourbookBinding>() {
                 ).show()
             } catch (_: Exception) {
                 // Handle other errors (I/O, JSON, etc.)
-                if (progressDialog.isAdded) progressDialog.dismiss()
                 Toast.makeText(
                     this@TourbookActivity,
                     R.string.tourbook_export_error,
                     Toast.LENGTH_SHORT
                 ).show()
+            } finally {
+                if (progressDialog.isAdded) progressDialog.dismiss()
             }
         }
     }
