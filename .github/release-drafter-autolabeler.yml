@@ -7,6 +7,8 @@ autolabeler:
   - labels: ['bug']
     branch:
       - '/bug\/.+/'
+      - '/bugfix\/.+/'
   - labels: ['ktlo']
     branch:
       - '/ktlo\/.+/'
+      - '/chore\/.+/'
