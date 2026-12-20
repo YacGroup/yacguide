@@ -63,11 +63,11 @@ class JsonImporter(
             }
             val ascent = Ascend(
                 id = ascentId++,
-                routeId = ParserUtils.jsonField2Int(jsonAscend, TourbookExchangeKeys.eROUTE.key),
-                styleId = ParserUtils.jsonField2Int(jsonAscend, TourbookExchangeKeys.eSTYLE.key),
-                year = ParserUtils.jsonField2Int(jsonAscend, TourbookExchangeKeys.eYEAR.key),
-                month = ParserUtils.jsonField2Int(jsonAscend, TourbookExchangeKeys.eMONTH.key),
-                day = ParserUtils.jsonField2Int(jsonAscend, TourbookExchangeKeys.eDAY.key),
+                routeId = ParserUtils.jsonField2IntStrict(jsonAscend, TourbookExchangeKeys.eROUTE.key),
+                styleId = ParserUtils.jsonField2IntStrict(jsonAscend, TourbookExchangeKeys.eSTYLE.key),
+                year = ParserUtils.jsonField2IntStrict(jsonAscend, TourbookExchangeKeys.eYEAR.key),
+                month = ParserUtils.jsonField2IntStrict(jsonAscend, TourbookExchangeKeys.eMONTH.key),
+                day = ParserUtils.jsonField2IntStrict(jsonAscend, TourbookExchangeKeys.eDAY.key),
                 partnerIds = partnerIds,
                 // Notes are optional: the exporter omits the key for ascends without
                 // notes, so a missing key must import as null for the round trip to work.

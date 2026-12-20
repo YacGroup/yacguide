@@ -228,6 +228,19 @@ class TourbookImportTests {
         assertThrows(JSONException::class.java) { _import(jsonAscends) }
     }
 
+    // A non-numeric value in a numeric field is rejected with a JSONException
+    // instead of silently importing as 0, since the importer reads numeric
+    // fields via ParserUtils.jsonField2IntStrict.
+    @ParameterizedTest
+    @EnumSource(TourbookExchangeKeys::class, names = ["eROUTE", "eSTYLE", "eYEAR", "eMONTH", "eDAY"])
+    fun import_nonNumericField_throwsJsonException(key: TourbookExchangeKeys) {
+        val jsonAscends = JSONArray().apply {
+            put(_ascendJson().apply { put(key.key, "abc") })
+        }
+
+        assertThrows(JSONException::class.java) { _import(jsonAscends) }
+    }
+
     // An entry without a notes key is imported with null notes. The exporter omits
     // the key for ascends without notes, so the importer must tolerate its absence
     // for the export -> import round trip to work.

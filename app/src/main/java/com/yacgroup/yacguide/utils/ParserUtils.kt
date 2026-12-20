@@ -88,6 +88,20 @@ object ParserUtils {
 
     }
 
+    // Strict variant of jsonField2Int: a non-numeric value is rejected with a
+    // JSONException instead of silently falling back to 0. Used where malformed
+    // input must surface as an error (e.g. tourbook import); the lenient
+    // jsonField2Int remains for parsing server-side database dumps.
+    @Throws(JSONException::class)
+    fun jsonField2IntStrict(jsonObject: JSONObject, fieldName: String): Int {
+        val value = jsonObject.getString(fieldName)
+        return try {
+            Integer.parseInt(value)
+        } catch (e: NumberFormatException) {
+            throw JSONException("Field '$fieldName' is not a valid integer: '$value'")
+        }
+    }
+
     @Throws(JSONException::class)
     fun jsonField2Float(jsonObject: JSONObject, fieldName: String): Float {
         return try {
