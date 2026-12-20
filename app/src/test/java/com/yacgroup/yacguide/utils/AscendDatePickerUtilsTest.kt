@@ -124,4 +124,42 @@ internal class AscendDatePickerUtilsTest {
         assertEquals(12, ascend.month)
         assertEquals(24, ascend.day)
     }
+
+    @Test
+    fun setDateToToday_setsAscendDateToProvidedTodayDate() {
+        val today = Calendar.getInstance(_utcTimeZone).apply {
+            set(2026, Calendar.MARCH, 7, 0, 0, 0)
+            set(Calendar.MILLISECOND, 0)
+        }.timeInMillis
+        val ascend = Ascend(
+            id = 0, routeId = 1, styleId = 1, partnerIds = null, notes = null,
+            year = 0, month = 0, day = 0
+        )
+        val utils = AscendDatePickerUtils(ascend, _todayProvider = { today })
+
+        utils.setDateToToday()
+
+        assertEquals(2026, ascend.year)
+        assertEquals(3, ascend.month)
+        assertEquals(7, ascend.day)
+    }
+
+    @Test
+    fun getSelection_afterSetDateToToday_returnsTodayDateInBothInputModes() {
+        val today = Calendar.getInstance(_utcTimeZone).apply {
+            set(2026, Calendar.MARCH, 7, 0, 0, 0)
+            set(Calendar.MILLISECOND, 0)
+        }.timeInMillis
+        val ascend = Ascend(
+            id = 0, routeId = 1, styleId = 1, partnerIds = null, notes = null,
+            year = 0, month = 0, day = 0
+        )
+        val utils = AscendDatePickerUtils(ascend, _todayProvider = { today })
+        utils.setDateToToday()
+
+        // The date picker shall open with the current date selected,
+        // regardless of the configured input mode.
+        assertEquals(today, utils.getSelection(AscendDatePickerInputMode.eCalendar))
+        assertEquals(today, utils.getSelection(AscendDatePickerInputMode.eText))
+    }
 }

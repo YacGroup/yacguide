@@ -55,6 +55,13 @@ class AscendDatePickerUtils (
     }
 
     /**
+     * Set the ascend's date to the current date.
+     */
+    fun setDateToToday() {
+        updateAscend(_todayProvider())
+    }
+
+    /**
      * Update the ascend object with the selected date.
      *
      * @param selection The selected date in UTC milliseconds since the Unix epoch.
