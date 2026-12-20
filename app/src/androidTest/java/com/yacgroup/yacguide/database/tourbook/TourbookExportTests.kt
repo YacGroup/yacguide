@@ -162,6 +162,15 @@ class TourbookEntryVerboseTests {
             entry.values()
         )
     }
+
+    // Verifies the year is zero-padded to four digits ("0990"), not space-padded
+    // (" 990"), so a year below 1000 cannot corrupt the fixed-width date column.
+    @Test
+    fun values_yearBelow1000_zeroPadsYear() {
+        val entry = TourbookEntryVerbose(ASCEND.copy(year = 990), _db)
+
+        assertEquals("15.06.0990", entry.asMap()["date"])
+    }
 }
 
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
