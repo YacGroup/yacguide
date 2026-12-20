@@ -84,7 +84,11 @@ class AscendActivity : BaseActivity<ActivityAscendBinding>() {
             day = 0,
             partnerIds = ArrayList(),
             notes = ""
-        )
+        ).also { newAscend ->
+            // Fill the date field of a new ascend with the current date,
+            // so that it is displayed and selected in the date picker.
+            AscendDatePickerUtils(newAscend).setDateToToday()
+        }
 
         _partnerResultLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
             if (result.resultCode == RESULT_OK) {
