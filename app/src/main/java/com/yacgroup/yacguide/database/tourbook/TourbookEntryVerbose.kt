@@ -75,7 +75,7 @@ class TourbookEntryVerbose(ascend: Ascend, db: DatabaseWrapper) {
         }
         _routeGrade = route?.grade.orEmpty()
         _notes = ascend.notes.orEmpty()
-        _date = "%02d.%02d.%4d".format(ascend.day, ascend.month, ascend.year)
+        _date = "%02d.%02d.%04d".format(ascend.day, ascend.month, ascend.year)
         _style = AscendStyle.fromId(ascend.styleId)?.styleName.orEmpty()
         _partners = db.getPartnerNames(ascend.partnerIds.orEmpty()).joinToString(",")
     }
