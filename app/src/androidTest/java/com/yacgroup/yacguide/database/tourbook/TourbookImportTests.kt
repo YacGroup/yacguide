@@ -28,6 +28,7 @@ import org.json.JSONObject
 import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeAll
@@ -212,17 +213,32 @@ class TourbookImportTests {
         assertTrue(_db.getPartners().isEmpty())
     }
 
-    // An entry missing any required field (route, style, year, month, day,
-    // partners, notes) is rejected with a JSONException, since the importer
-    // reads them via getString/getJSONArray which throw on absent keys.
+    // An entry missing any required field (route, style, year, month, day, partners)
+    // is rejected with a JSONException, since the importer reads them via
+    // getString/getJSONArray which throw on absent keys. Notes are exempt:
+    // the exporter omits the notes key for ascends without notes, so the
+    // importer must accept its absence (see import_missingNotes_importsWithNullNotes).
     @ParameterizedTest
-    @EnumSource(TourbookExchangeKeys::class)
+    @EnumSource(TourbookExchangeKeys::class, names = ["eNOTES"], mode = EnumSource.Mode.EXCLUDE)
     fun import_missingRequiredField_throwsJsonException(key: TourbookExchangeKeys) {
         val jsonAscends = JSONArray().apply {
             put(_ascendJson().apply { remove(key.key) })
         }
 
         assertThrows(JSONException::class.java) { _import(jsonAscends) }
+    }
+
+    // An entry without a notes key is imported with null notes. The exporter omits
+    // the key for ascends without notes, so the importer must tolerate its absence
+    // for the export -> import round trip to work.
+    @Test
+    fun import_missingNotes_importsWithNullNotes() {
+        _import(JSONArray().apply {
+            put(_ascendJson().apply { remove(TourbookExchangeKeys.eNOTES.key) })
+        })
+
+        val ascend = _db.getAscends().first()
+        assertNull(ascend.notes)
     }
 
     // Input that is not valid JSON at all is rejected with a JSONException

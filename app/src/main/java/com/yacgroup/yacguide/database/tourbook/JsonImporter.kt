@@ -69,7 +69,9 @@ class JsonImporter(
                 month = ParserUtils.jsonField2Int(jsonAscend, TourbookExchangeKeys.eMONTH.key),
                 day = ParserUtils.jsonField2Int(jsonAscend, TourbookExchangeKeys.eDAY.key),
                 partnerIds = partnerIds,
-                notes = jsonAscend.getString(TourbookExchangeKeys.eNOTES.key)
+                // Notes are optional: the exporter omits the key for ascends without
+                // notes, so a missing key must import as null for the round trip to work.
+                notes = jsonAscend.optString(TourbookExchangeKeys.eNOTES.key, null)
             )
             ascents.add(ascent)
         }

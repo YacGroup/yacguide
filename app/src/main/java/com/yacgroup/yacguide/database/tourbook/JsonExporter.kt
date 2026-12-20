@@ -54,7 +54,11 @@ open class JsonExporter(
             put(TourbookExchangeKeys.eMONTH.key, ascend.month.toString())
             put(TourbookExchangeKeys.eDAY.key, ascend.day.toString())
             put(TourbookExchangeKeys.ePARTNERS.key, partnerList)
-            put(TourbookExchangeKeys.eNOTES.key, ascend.notes)
+            // Notes are omitted entirely when null (not written as an empty string),
+            // while the partners key above is always written, even when empty.
+            // This asymmetry is part of the exchange format and pinned by the export
+            // tests; the importer tolerates the missing key (optString -> null).
+            ascend.notes?.let { put(TourbookExchangeKeys.eNOTES.key, it) }
         }
     }
 }
