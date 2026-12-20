@@ -17,15 +17,38 @@
 
 package com.yacgroup.yacguide.database.tourbook
 
-import com.yacgroup.yacguide.database.Ascend
+import com.yacgroup.yacguide.database.AscendVerbose
 import com.yacgroup.yacguide.database.DatabaseWrapper
 import com.yacgroup.yacguide.utils.AscendStyle
 import com.yacgroup.yacguide.utils.ParserUtils
 
-class TourbookEntryVerbose(ascend: Ascend, db: DatabaseWrapper) {
+/*
+ * A single row of the verbose tourbook export (CSV / verbose JSON).
+ *
+ * Built exclusively from AscendVerbose rows returned by AscendDao.getAscendsVerbose(),
+ * which joins Ascend with Route/Rock/Sector/Region in a single query, plus a
+ * pre-fetched partner id -> name map. This avoids the N+1 query pattern of
+ * resolving the hierarchy per ascend.
+ */
+data class TourbookEntryVerbose(
+    val country: String,
+    val regionName: String,
+    val sectorFirstName: String,
+    val sectorSecondName: String,
+    val rockFirstName: String,
+    val rockSecondName: String,
+    val routeFirstName: String,
+    val routeSecondName: String,
+    val routeGrade: String,
+    val notes: String,
+    val date: String,
+    val style: String,
+    val partners: String
+) {
     companion object {
         /*
-         * Field names to be exported, in the same order as values().
+         * Field names to be exported, in the same order as the constructor parameters
+         * and values().
          *
          * NOTE: This used to be derived via Kotlin reflection (memberProperties), but R8
          * has no idea that reflection reads these fields by name: with minification enabled
@@ -37,54 +60,43 @@ class TourbookEntryVerbose(ascend: Ascend, db: DatabaseWrapper) {
             "rockFirstName", "rockSecondName", "routeFirstName", "routeSecondName",
             "routeGrade", "notes", "date", "style", "partners"
         )
-    }
 
-    private val _country: String
-    private val _regionName: String
-    private val _sectorFirstName: String
-    private val _sectorSecondName: String
-    private val _rockFirstName: String
-    private val _rockSecondName: String
-    private val _routeFirstName: String
-    private val _routeSecondName: String
-    private val _routeGrade: String
-    private val _notes: String
-    private val _date: String
-    private val _style: String
-    private val _partners: String
+        /*
+         * Builds a verbose tourbook entry from a single joined query row (see
+         * AscendDao.getAscendsVerbose()) and a pre-fetched partner id -> name map.
+         * Exporting the whole tourbook only needs two DB queries in total:
+         * getAscendsVerbose() and getPartnerNameMap().
+         */
+        fun fromVerbose(ascend: AscendVerbose, partnerNames: Map<Int, String>): TourbookEntryVerbose {
+            val (sectorFirst, sectorSecond) = ParserUtils.decodeObjectNames(ascend.sectorName)
+            val (rockFirst, rockSecond) = ParserUtils.decodeObjectNames(ascend.rockName)
+            val (routeFirst, routeSecond) = ParserUtils.decodeObjectNames(ascend.routeName)
 
-    init {
-        val route = db.getRoute(ascend.routeId)
-        val rock = route?.parentId?.let { db.getRock(it) }
-        val sector = rock?.parentId?.let { db.getSector(it) }
-        val region = sector?.parentId?.let { db.getRegion(it) }
-
-        _country = region?.country.orEmpty()
-        _regionName = region?.name.orEmpty()
-        ParserUtils.decodeObjectNames(sector?.name).let {
-            _sectorFirstName = it.first
-            _sectorSecondName = it.second
+            return TourbookEntryVerbose(
+                country = ascend.country.orEmpty(),
+                regionName = ascend.regionName.orEmpty(),
+                sectorFirstName = sectorFirst,
+                sectorSecondName = sectorSecond,
+                rockFirstName = rockFirst,
+                rockSecondName = rockSecond,
+                routeFirstName = routeFirst,
+                routeSecondName = routeSecond,
+                routeGrade = ascend.routeGrade.orEmpty(),
+                notes = ascend.notes.orEmpty(),
+                date = "%02d.%02d.%04d".format(ascend.day, ascend.month, ascend.year),
+                style = AscendStyle.fromId(ascend.styleId)?.styleName.orEmpty(),
+                partners = ascend.partnerIds.orEmpty().joinToString(",") {
+                    partnerNames[it] ?: DatabaseWrapper.UNKNOWN_NAME
+                }
+            )
         }
-        ParserUtils.decodeObjectNames(rock?.name).let {
-            _rockFirstName = it.first
-            _rockSecondName = it.second
-        }
-        ParserUtils.decodeObjectNames(route?.name).let {
-            _routeFirstName = it.first
-            _routeSecondName = it.second
-        }
-        _routeGrade = route?.grade.orEmpty()
-        _notes = ascend.notes.orEmpty()
-        _date = "%02d.%02d.%04d".format(ascend.day, ascend.month, ascend.year)
-        _style = AscendStyle.fromId(ascend.styleId)?.styleName.orEmpty()
-        _partners = db.getPartnerNames(ascend.partnerIds.orEmpty()).joinToString(",")
     }
 
     fun asMap(): Map<String, String> = keys().zip(values()).toMap()
 
     fun values(): List<String> = listOf(
-        _country, _regionName, _sectorFirstName, _sectorSecondName,
-        _rockFirstName, _rockSecondName, _routeFirstName, _routeSecondName,
-        _routeGrade, _notes, _date, _style, _partners
+        country, regionName, sectorFirstName, sectorSecondName,
+        rockFirstName, rockSecondName, routeFirstName, routeSecondName,
+        routeGrade, notes, date, style, partners
     )
 }

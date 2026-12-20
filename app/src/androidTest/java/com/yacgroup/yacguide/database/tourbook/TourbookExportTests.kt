@@ -21,11 +21,13 @@ import android.content.Context
 import android.net.Uri
 import androidx.test.core.app.ApplicationProvider
 import com.yacgroup.yacguide.database.Ascend
+import com.yacgroup.yacguide.database.AscendVerbose
 import com.yacgroup.yacguide.database.DatabaseWrapper
 import com.yacgroup.yacguide.database.tourbook.TourbookExportTestFixture.Companion.ASCEND
 import com.yacgroup.yacguide.database.tourbook.TourbookExportTestFixture.Companion.ASCEND_NO_NOTES
 import com.yacgroup.yacguide.database.tourbook.TourbookExportTestFixture.Companion.ASCEND_NO_PARTNERS
 import com.yacgroup.yacguide.database.tourbook.TourbookExportTestFixture.Companion.ASCEND_NULL_PARTNER_IDS
+import com.yacgroup.yacguide.database.tourbook.TourbookExportTestFixture.Companion.ASCEND_SHARED_ROUTE_AND_DATE
 import com.yacgroup.yacguide.database.tourbook.TourbookExportTestFixture.Companion.ASCEND_SPECIAL_CHARS
 import com.yacgroup.yacguide.database.tourbook.TourbookExportTestFixture.Companion.ORPHAN_ASCEND
 import kotlinx.coroutines.test.runTest
@@ -57,6 +59,24 @@ class TourbookEntryVerboseTests {
         TourbookExportTestFixture.cleanDb(_db)
     }
 
+    // Finds the AscendVerbose row matching the given ascend by date (day, month,
+    // year), styleId and notes. No single field is unique per fixture ascend:
+    // Ascend7 shares its date and styleId with Ascend3, so notes is needed to
+    // disambiguate them.
+    private fun findVerbose(ascend: Ascend): AscendVerbose {
+        return _db.getAscendsVerbose().first {
+            it.day == ascend.day && it.month == ascend.month &&
+            it.year == ascend.year && it.styleId == ascend.styleId &&
+            it.notes == ascend.notes
+        }
+    }
+
+    // Builds a TourbookEntryVerbose for the given fixture ascend via the same
+    // code path used by the exporters: getAscendsVerbose() + getPartnerNameMap().
+    private fun buildEntry(ascend: Ascend): TourbookEntryVerbose {
+        return TourbookEntryVerbose.fromVerbose(findVerbose(ascend), _db.getPartnerNameMap())
+    }
+
     // Verifies the exported column names are fixed and in the same order as values().
     @Test
     fun keys_returnsFixedFieldNamesInValuesOrder() {
@@ -73,7 +93,7 @@ class TourbookEntryVerboseTests {
     // Verifies all fields resolve correctly when the full route hierarchy exists.
     @Test
     fun values_fullHierarchyAvailable_returnsResolvedFields() {
-        val entry = TourbookEntryVerbose(ASCEND, _db)
+        val entry = buildEntry(ASCEND)
 
         assertEquals(
             listOf(
@@ -92,7 +112,7 @@ class TourbookEntryVerboseTests {
     // desync must fail here directly instead of being masked by a zip-based comparison.
     @Test
     fun asMap_fullHierarchyAvailable_mapsKeysToValues() {
-        val entry = TourbookEntryVerbose(ASCEND, _db)
+        val entry = buildEntry(ASCEND)
         val map = entry.asMap()
 
         assertEquals(TourbookEntryVerbose.keys().size, entry.values().size)
@@ -105,7 +125,7 @@ class TourbookEntryVerboseTests {
     // Verifies fields resolve to empty strings when the route and its ancestors were deleted.
     @Test
     fun values_routeAndAncestorsMissing_returnsEmptyStringsForResolvedFields() {
-        val entry = TourbookEntryVerbose(ORPHAN_ASCEND, _db)
+        val entry = buildEntry(ORPHAN_ASCEND)
 
         assertEquals(
             listOf(
@@ -120,7 +140,7 @@ class TourbookEntryVerboseTests {
     // Verifies an ascend without notes but with a partner resolves the partner and leaves notes empty.
     @Test
     fun values_ascendWithoutNotesButWithPartner_returnsEmptyNotesAndResolvedPartner() {
-        val entry = TourbookEntryVerbose(ASCEND_NO_NOTES, _db)
+        val entry = buildEntry(ASCEND_NO_NOTES)
 
         assertEquals(
             listOf(
@@ -135,7 +155,7 @@ class TourbookEntryVerboseTests {
     // Verifies an ascend with notes but without partners resolves the notes and leaves partners empty.
     @Test
     fun values_ascendWithNotesButWithoutPartners_returnsNotesAndEmptyPartners() {
-        val entry = TourbookEntryVerbose(ASCEND_NO_PARTNERS, _db)
+        val entry = buildEntry(ASCEND_NO_PARTNERS)
 
         assertEquals(
             listOf(
@@ -151,7 +171,7 @@ class TourbookEntryVerboseTests {
     // empty string (TourbookEntryVerbose normalizes null via orEmpty()).
     @Test
     fun values_nullPartnerIds_returnsEmptyPartners() {
-        val entry = TourbookEntryVerbose(ASCEND_NULL_PARTNER_IDS, _db)
+        val entry = buildEntry(ASCEND_NULL_PARTNER_IDS)
 
         assertEquals(
             listOf(
@@ -167,9 +187,10 @@ class TourbookEntryVerboseTests {
     // (" 990"), so a year below 1000 cannot corrupt the fixed-width date column.
     @Test
     fun values_yearBelow1000_zeroPadsYear() {
-        val entry = TourbookEntryVerbose(ASCEND.copy(year = 990), _db)
+        val verbose = findVerbose(ASCEND).copy(year = 990)
+        val entry = TourbookEntryVerbose.fromVerbose(verbose, _db.getPartnerNameMap())
 
-        assertEquals("15.06.0990", entry.asMap()["date"])
+        assertEquals("15.06.0990", entry.date)
     }
 }
 
@@ -324,7 +345,9 @@ class JsonVerboseExporterTests {
             .map { jsonAscends.getJSONObject(it) }
             .map { entry -> TourbookEntryVerbose.keys().associateWith { entry.getString(it) } }
 
-        val expected = _db.getAscends().map { TourbookEntryVerbose(it, _db).asMap() }
+        val partnerNames = _db.getPartnerNameMap()
+        val expected = _db.getAscendsVerbose()
+            .map { TourbookEntryVerbose.fromVerbose(it, partnerNames).asMap() }
 
         assertEquals(expected.groupingBy { it }.eachCount(), actual.groupingBy { it }.eachCount())
     }
@@ -380,7 +403,9 @@ class CsvExporterTests {
         val parser = exportAndParse()
         val actual = parser.records.map { record -> parser.headerNames.associateWith { record.get(it) } }
 
-        val expected = _db.getAscends().map { TourbookEntryVerbose(it, _db).asMap() }
+        val partnerNames = _db.getPartnerNameMap()
+        val expected = _db.getAscendsVerbose()
+            .map { TourbookEntryVerbose.fromVerbose(it, partnerNames).asMap() }
 
         assertEquals(expected.groupingBy { it }.eachCount(), actual.groupingBy { it }.eachCount())
     }
