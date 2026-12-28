@@ -32,9 +32,10 @@
 
         <LinearLayout
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
+            android:layout_height="0dp"
             android:orientation="vertical"
             app:layout_constraintTop_toTopOf="parent"
+            app:layout_constraintBottom_toBottomOf="parent"
             android:background="@color/colorSecondaryLight">
 
             <include layout="@layout/appbar_info"/>
@@ -43,9 +44,19 @@
                 android:id="@+id/layout_text_view_info"
                 layout="@layout/textview_info"/>
 
-            <ScrollView
+            <!--
+              NestedScrollView (instead of a framework ScrollView) measures its child with an
+              UNSPECIFIED height spec of size 0. This lets the ascends RecyclerView below expand
+              to its full content height instead of bounding itself to the remaining screen space,
+              so the whole page (description + ascends) scrolls as one and the ascends list does
+              not scroll on its own. The scroll view is bounded to the space below app bar and
+              info text via layout_weight, which gives it a real scroll range.
+            -->
+            <androidx.core.widget.NestedScrollView
+                android:id="@+id/routeDescriptionScrollView"
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content"
+                android:layout_height="0dp"
+                android:layout_weight="1"
                 android:descendantFocusability="beforeDescendants"
                 android:focusableInTouchMode="true">
 
@@ -53,7 +64,7 @@
                     android:id="@+id/layout_route_description"
                     layout="@layout/route_description"/>
 
-            </ScrollView>
+            </androidx.core.widget.NestedScrollView>
 
         </LinearLayout>
 

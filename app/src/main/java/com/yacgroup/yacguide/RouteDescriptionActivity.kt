@@ -22,18 +22,18 @@ import android.os.Bundle
 import android.view.View
 import com.yacgroup.yacguide.database.Ascend
 import com.yacgroup.yacguide.database.Route
-import com.yacgroup.yacguide.databinding.ActivityDescriptionBinding
+import com.yacgroup.yacguide.databinding.ActivityRouteDescriptionBinding
 import com.yacgroup.yacguide.list_adapters.ItemDiffCallback
 import com.yacgroup.yacguide.list_adapters.ListItem
 import com.yacgroup.yacguide.list_adapters.ListViewAdapter
 import com.yacgroup.yacguide.utils.*
 
-class DescriptionActivity : TableActivity<ActivityDescriptionBinding>() {
+class DescriptionActivity : TableActivity<ActivityRouteDescriptionBinding>() {
 
     private lateinit var _viewAdapter: ListViewAdapter<Ascend>
     private lateinit var _route: Route
 
-    override fun getViewBinding() = ActivityDescriptionBinding.inflate(layoutInflater)
+    override fun getViewBinding() = ActivityRouteDescriptionBinding.inflate(layoutInflater)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
